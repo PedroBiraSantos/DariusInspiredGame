@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>DariusInspiredGame</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: monospace; color: #9aa; }
+    /* the game's screen is 320 x 232: whole-number scaling keeps the pixels sharp */
+    #frame { position: relative; }
+    #unity-canvas { display: block; background: #000; image-rendering: pixelated; outline: none; }
+    #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+    #bar { width: 60%; height: 8px; border: 1px solid #567; }
+    #fill { width: 0; height: 100%; background: #8cf; }
+    #hint { margin-top: 8px; font-size: 12px; text-align: center; }
+    #error { color: #f88; white-space: pre-wrap; max-width: 80vw; }
+  </style>
+</head>
+<body>
+  <div id="frame">
+    <canvas id="unity-canvas" tabindex="0"></canvas>
+    <div id="loading"><div>Carregando…</div><div id="bar"><div id="fill"></div></div><div id="error"></div></div>
+  </div>
+  <div id="hint">Setas: mover · Z: atirar · X: bomba · 1: crédito / continuar · clique no jogo para dar foco ao teclado</div>
+  <script>
+    var W = 320, H = 232;
+    var canvas = document.getElementById("unity-canvas");
+    var hint = document.getElementById("hint");
+
+    // the largest whole-number scale that fits (a fraction only when the window is smaller than the game)
+    function fit() {
+      var room = window.innerHeight - hint.offsetHeight - 16;
+      var k = Math.min(window.innerWidth / W, room / H);
+      if (k >= 1) k = Math.floor(k);
+      canvas.style.width = Math.round(W * k) + "px";
+      canvas.style.height = Math.round(H * k) + "px";
+    }
+    window.addEventListener("resize", fit);
+    fit();
+
+    // the keyboard goes to the game: no page scrolling with the arrows or space
+    canvas.addEventListener("click", function () { canvas.focus(); });
+    window.addEventListener("keydown", function (e) {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
+    });
+
+    var buildUrl = "Build";
+    var config = {
+      dataUrl: buildUrl + "/WebGLBuild.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGLBuild.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGLBuild.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "DariusInspiredGame",
+      productVersion: "1.0",
+      showBanner: function (msg, type) { if (type === "error") document.getElementById("error").textContent = msg; console.log("[banner] " + type + ": " + msg); }
+    };
+
+    var script = document.createElement("script");
+    script.src = buildUrl + "/WebGLBuild.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        document.getElementById("fill").style.width = (100 * p) + "%";
+      }).then(function (instance) {
+        window.unityInstance = instance;
+        document.getElementById("loading").style.display = "none";
+        canvas.focus();
+      }).catch(function (message) {
+        document.getElementById("error").textContent = message;
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

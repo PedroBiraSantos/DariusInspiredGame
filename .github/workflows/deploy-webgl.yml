@@ -1,0 +1,35 @@
+# Publishes the WebGL build (the WebGLBuild folder, made in the Unity editor by Tools/webgl/BuildWebGL.cs) to
+# GitHub Pages. Unity itself does not run here: the build is made on your machine and committed, so no Unity license
+# is needed in CI. Runs when WebGLBuild changes on main, or by hand (Actions > Publish WebGL > Run workflow).
+# Before the first run: Settings > Pages > Source: "GitHub Actions".
+name: Publish WebGL
+
+on:
+  push:
+    branches: [main]
+    paths: ["WebGLBuild/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: WebGLBuild
+      - id: deployment
+        uses: actions/deploy-pages@v4
